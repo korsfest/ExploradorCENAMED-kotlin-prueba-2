@@ -30,6 +30,10 @@ val RojoError = Color(0xFFDC2626)
 val VerdeExito = Color(0xFF16A34A)
 val VerdeEstadoTexto = Color(0xFF1E8E3E)
 val VerdeEstadoFondo = Color(0xFFE6F4EA)
+val AzulEstadoTexto = Color(0xFF1D4ED8)
+val AzulEstadoFondo = Color(0xFFDBEAFE)
+val DoradoSeguido = Color(0xFFF59E0B)
+val DoradoSeguidoFondo = Color(0xFFFEF3C7)
 
 val FondoApp = Color(0xFFF8F9FA)
 val Blanco = Color.White

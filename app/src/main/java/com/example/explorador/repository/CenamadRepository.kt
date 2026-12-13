@@ -6,8 +6,11 @@ class CenamadRepository(
     private val api: CenamadApiService = RetrofitClient.apiService,
     private val externalApi: ExternalApiService = RetrofitClient.externalApiService,
     private val sessionManager: SessionManager = SessionManager(),
-    private val useCatalogFallback: Boolean = true
+    private val useCatalogFallback: Boolean = true,
+    private val proyectoSeguidoDao: ProyectoSeguidoDao? = null
 ) {
+
+    private val seguidosMemoria = mutableSetOf<Int>()
 
     private val lineasBase = listOf(
         LineaInvestigacion(
@@ -260,6 +263,37 @@ class CenamadRepository(
     suspend fun obtenerClimaSede(): Result<CurrentWeather> = runCatching {
         externalApi.obtenerClimaSede().currentWeather
             ?: throw IllegalStateException("Sin datos meteorológicos")
+    }
+
+    // Persistencia local con Room para proyectos seguidos
+    suspend fun obtenerIdsProyectosSeguidos(): Set<Int> {
+        val desdeRoom = runCatching { proyectoSeguidoDao?.obtenerIdsSeguidos() }.getOrNull()
+        if (desdeRoom != null) {
+            seguidosMemoria.clear()
+            seguidosMemoria.addAll(desdeRoom)
+        }
+        return seguidosMemoria.toSet()
+    }
+
+    suspend fun alternarSeguimientoProyecto(proyecto: Proyecto): Boolean {
+        val yaSeguido = seguidosMemoria.contains(proyecto.id)
+        return if (yaSeguido) {
+            seguidosMemoria.remove(proyecto.id)
+            runCatching { proyectoSeguidoDao?.dejarDeSeguir(proyecto.id) }
+            false
+        } else {
+            seguidosMemoria.add(proyecto.id)
+            runCatching {
+                proyectoSeguidoDao?.seguirProyecto(
+                    ProyectoSeguidoEntity(
+                        proyectoId = proyecto.id,
+                        titulo = proyecto.titulo,
+                        lineaNombre = proyecto.lineaNombre
+                    )
+                )
+            }
+            true
+        }
     }
 
     fun registrarUsuario(nombre: String, email: String, password: String): Boolean {

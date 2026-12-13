@@ -12,8 +12,11 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.explorador.model.LineaInvestigacion
+import com.example.explorador.repository.AppDatabase
+import com.example.explorador.repository.CenamadRepository
 import com.example.explorador.ui.theme.Blanco
 import com.example.explorador.ui.theme.ExploradorTheme
 import com.example.explorador.view.*
@@ -24,7 +27,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             ExploradorTheme {
-                val exploradorViewModel: ExploradorViewModel = viewModel()
+                val context = LocalContext.current
+                val exploradorViewModel: ExploradorViewModel = viewModel {
+                    ExploradorViewModel(
+                        repository = CenamadRepository(
+                            proyectoSeguidoDao = AppDatabase.getInstance(context).proyectoSeguidoDao()
+                        )
+                    )
+                }
 
                 val sesionIniciada by exploradorViewModel.sesionIniciada.collectAsState()
                 val userEmail by exploradorViewModel.usuarioEmail.collectAsState()
@@ -90,7 +100,24 @@ class MainActivity : ComponentActivity() {
                                         ExplorarScreen(
                                             viewModel = exploradorViewModel,
                                             nombreUsuario = userName.ifBlank { userEmail },
-                                            onLineaClick = { linea -> lineaSeleccionada = linea }
+                                            onLineaClick = { linea -> lineaSeleccionada = linea },
+                                            onVerTodosProyectos = {
+                                                viendoProyectos = true
+                                                lineaSeleccionada = LineaInvestigacion(id = 0, titulo = "Búsqueda")
+                                            },
+                                            onVerTodosInvestigadores = {
+                                                viendoInvestigadores = true
+                                                lineaSeleccionada = LineaInvestigacion(id = 0, titulo = "Búsqueda")
+                                            },
+                                            onVerTodasPublicaciones = {
+                                                viendoPublicaciones = true
+                                                lineaSeleccionada = LineaInvestigacion(id = 0, titulo = "Búsqueda")
+                                            },
+                                            onProyectoDestacadoClick = { tituloProyecto ->
+                                                proyectoSeleccionado = tituloProyecto
+                                                viendoFichaProyecto = true
+                                                lineaSeleccionada = LineaInvestigacion(id = 0, titulo = "Búsqueda")
+                                            }
                                         )
                                     }
                                     "info" -> {
@@ -129,7 +156,10 @@ class MainActivity : ComponentActivity() {
                                         FichaPublicacionScreen(
                                             viewModel = exploradorViewModel,
                                             nombrePublicacion = publicacionSeleccionada,
-                                            onVolver = { viendoFichaPublicacion = false },
+                                            onVolver = {
+                                                viendoFichaPublicacion = false
+                                                if (lineaSeleccionada?.id == 0) lineaSeleccionada = null
+                                            },
                                             onInvestigadorClick = { nombre -> investigadorSeleccionado = nombre },
                                             onProyectoClick = { proj ->
                                                 proyectoSeleccionado = proj
@@ -151,7 +181,12 @@ class MainActivity : ComponentActivity() {
                                         FichaProyectoScreen(
                                             viewModel = exploradorViewModel,
                                             nombreProyecto = proyectoSeleccionado,
-                                            onVolver = { viendoFichaProyecto = false },
+                                            onVolver = {
+                                                viendoFichaProyecto = false
+                                                if (lineaSeleccionada?.id == 0 && !viendoProyectos) {
+                                                    lineaSeleccionada = null
+                                                }
+                                            },
                                             onInvestigadorClick = { nombre -> investigadorSeleccionado = nombre },
                                             onPublicacionClick = { pub ->
                                                 publicacionSeleccionada = pub
@@ -164,7 +199,12 @@ class MainActivity : ComponentActivity() {
                                         FichaInvestigadorScreen(
                                             viewModel = exploradorViewModel,
                                             nombreInvestigador = investigadorSeleccionado!!,
-                                            onVolver = { investigadorSeleccionado = null },
+                                            onVolver = {
+                                                investigadorSeleccionado = null
+                                                if (lineaSeleccionada?.id == 0 && !viendoInvestigadores) {
+                                                    lineaSeleccionada = null
+                                                }
+                                            },
                                             onProyectoClick = { proj ->
                                                 proyectoSeleccionado = proj
                                                 viendoFichaProyecto = true
@@ -175,7 +215,10 @@ class MainActivity : ComponentActivity() {
                                         InvestigadoresScreen(
                                             viewModel = exploradorViewModel,
                                             lineaFiltro = lineaSeleccionada?.titulo,
-                                            onVolver = { viendoInvestigadores = false },
+                                            onVolver = {
+                                                viendoInvestigadores = false
+                                                if (lineaSeleccionada?.id == 0) lineaSeleccionada = null
+                                            },
                                             onInvestigadorClick = { nombre -> investigadorSeleccionado = nombre }
                                         )
                                     }
@@ -183,7 +226,10 @@ class MainActivity : ComponentActivity() {
                                         ProyectosScreen(
                                             viewModel = exploradorViewModel,
                                             lineaFiltro = lineaSeleccionada?.titulo,
-                                            onVolver = { viendoProyectos = false },
+                                            onVolver = {
+                                                viendoProyectos = false
+                                                if (lineaSeleccionada?.id == 0) lineaSeleccionada = null
+                                            },
                                             onVerProyecto = { proj ->
                                                 proyectoSeleccionado = proj
                                                 viendoFichaProyecto = true
@@ -194,7 +240,10 @@ class MainActivity : ComponentActivity() {
                                         PublicacionesScreen(
                                             viewModel = exploradorViewModel,
                                             lineaFiltro = lineaSeleccionada?.titulo,
-                                            onVolver = { viendoPublicaciones = false },
+                                            onVolver = {
+                                                viendoPublicaciones = false
+                                                if (lineaSeleccionada?.id == 0) lineaSeleccionada = null
+                                            },
                                             onVerPublicacion = { pub ->
                                                 publicacionSeleccionada = pub
                                                 viendoFichaPublicacion = true

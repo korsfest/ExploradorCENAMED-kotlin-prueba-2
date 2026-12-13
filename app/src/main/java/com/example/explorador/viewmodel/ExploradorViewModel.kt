@@ -27,6 +27,9 @@ class ExploradorViewModel(
     private val _proyectos = MutableStateFlow<List<Proyecto>>(emptyList())
     val proyectos: StateFlow<List<Proyecto>> = _proyectos.asStateFlow()
 
+    private val _proyectosSeguidosIds = MutableStateFlow<Set<Int>>(emptySet())
+    val proyectosSeguidosIds: StateFlow<Set<Int>> = _proyectosSeguidosIds.asStateFlow()
+
     private val _publicaciones = MutableStateFlow<List<Publicacion>>(emptyList())
     val publicaciones: StateFlow<List<Publicacion>> = _publicaciones.asStateFlow()
 
@@ -94,7 +97,21 @@ class ExploradorViewModel(
             repository.obtenerClimaSede()
                 .onSuccess { _climaSede.value = it }
 
+            _proyectosSeguidosIds.value = repository.obtenerIdsProyectosSeguidos()
+
             _cargando.value = false
+        }
+    }
+
+    fun alternarSeguimientoProyecto(proyecto: Proyecto, onResultado: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val siguiendoAhora = repository.alternarSeguimientoProyecto(proyecto)
+            _proyectosSeguidosIds.value = if (siguiendoAhora) {
+                _proyectosSeguidosIds.value + proyecto.id
+            } else {
+                _proyectosSeguidosIds.value - proyecto.id
+            }
+            onResultado(siguiendoAhora)
         }
     }
 
